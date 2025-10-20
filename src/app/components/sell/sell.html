@@ -1,0 +1,639 @@
+<header class="header">
+  <div class="header-content">
+    <div class="logo-section">
+      <img src="/assets/images/logo.png" alt="Fotoljay Logo" class="logo" />
+      <h1 class="site-title">FOTOL JAY</h1>
+    </div>
+
+    <nav class="main-nav">
+      <a routerLink="/" class="nav-link">
+        <lucide-icon [img]="Home" [size]="18"></lucide-icon>
+        Accueil
+      </a>
+
+      <!-- Authenticated / not authenticated -->
+      <ng-container *ngIf="isAuthenticated(); else notAuthNav">
+        <div class="user-section">
+          <div class="user-greeting">
+            <lucide-icon [img]="User" [size]="16"></lucide-icon>
+            <span>Bonjour, {{ currentUser()?.firstName }}</span>
+          </div>
+          <button class="logout-btn" (click)="logout()">
+            <lucide-icon [img]="LogOut" [size]="16"></lucide-icon>
+            Déconnexion
+          </button>
+        </div>
+      </ng-container>
+      <ng-template #notAuthNav>
+        <a routerLink="/seller-auth" class="login-btn">
+          <lucide-icon [img]="LogIn" [size]="16"></lucide-icon>
+          Connexion
+        </a>
+      </ng-template>
+    </nav>
+
+    <button class="mobile-toggle" (click)="toggleMobileMenu()" aria-label="Menu">
+      <lucide-icon [img]="Menu" [size]="24"></lucide-icon>
+    </button>
+  </div>
+
+  <ng-container *ngIf="mobileMenuOpen()">
+    <div class="mobile-menu">
+      <div class="mobile-menu-content">
+        <a routerLink="/" class="mobile-menu-link" (click)="closeMobileMenu()">
+          <lucide-icon [img]="Home" [size]="20"></lucide-icon>
+          Accueil
+        </a>
+
+        <ng-container *ngIf="isAuthenticated(); else mobileNotAuth">
+          <div class="mobile-user-info">
+            <lucide-icon [img]="User" [size]="20"></lucide-icon>
+            <span>{{ currentUser()?.firstName }} {{ currentUser()?.lastName }}</span>
+          </div>
+          <button class="mobile-logout-btn" (click)="logout(); closeMobileMenu()">
+            <lucide-icon [img]="LogOut" [size]="20"></lucide-icon>
+            Déconnexion
+          </button>
+        </ng-container>
+
+        <ng-template #mobileNotAuth>
+          <a routerLink="/seller-auth" class="mobile-login-btn" (click)="closeMobileMenu()">
+            <lucide-icon [img]="LogIn" [size]="20"></lucide-icon>
+            Connexion
+          </a>
+        </ng-template>
+      </div>
+    </div>
+  </ng-container>
+</header>
+
+<!-- If authenticated: main seller area -->
+<ng-container *ngIf="isAuthenticated(); else authRequired">
+  <main class="main-content">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <nav class="sidebar-nav">
+        <button class="sidebar-nav-item" [class.active]="currentView() === 'sell'" (click)="setView('sell')">
+          <lucide-icon [img]="Camera" [size]="20"></lucide-icon>
+          <span>Vendre un produit</span>
+        </button>
+        <button class="sidebar-nav-item" [class.active]="currentView() === 'dashboard'" (click)="setView('dashboard')">
+          <lucide-icon [img]="LayoutDashboard" [size]="20"></lucide-icon>
+          <span>Mes produits</span>
+        </button>
+        <button class="sidebar-nav-item" [class.active]="currentView() === 'profile'" (click)="setView('profile')">
+          <lucide-icon [img]="User" [size]="20"></lucide-icon>
+          <span>Profil vendeur</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="content-area">
+
+      <!-- SELL VIEW -->
+      <ng-container *ngIf="currentView() === 'sell'">
+        <div class="page-container">
+          <div class="page-header">
+            <div class="page-title-section">
+              <lucide-icon [img]="Camera" [size]="32" class="page-icon"></lucide-icon>
+              <div>
+                <h1 class="page-title">Vendre un produit</h1>
+                <p class="page-subtitle">Ajoutez votre produit à la plateforme</p>
+              </div>
+            </div>
+            <div class="user-badge">
+              <lucide-icon [img]="User" [size]="20"></lucide-icon>
+              <div class="user-info">
+                <span class="user-name">{{ currentUser()?.firstName }} {{ currentUser()?.lastName }}</span>
+                <span class="user-email">{{ currentUser()?.email }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="content-wrapper">
+
+            <div class="info-box">
+              <p class="info-text">
+                <lucide-icon [img]="AlertCircle" [size]="20" class="icon-inline"></lucide-icon>
+                <strong>Important:</strong> Prenez des photos claires de votre produit directement avec votre appareil
+                photo.
+                <strong>Les uploads depuis la galerie sont bloqués pour garantir l'authenticité.</strong>
+              </p>
+            </div>
+
+            <div class="form-section">
+              <h2 class="section-title">Informations du produit</h2>
+
+              <form (ngSubmit)="onSubmit()" class="product-form">
+                <!-- Photos Section -->
+                <div class="form-section-card">
+                  <div class="section-header">
+                    <lucide-icon [img]="Camera" [size]="24" class="section-icon"></lucide-icon>
+                    <h3>Photos du produit</h3>
+                    <span class="photo-count">{{photos().length}}/{{maxPhotos}}</span>
+                  </div>
+
+                  <div class="photo-upload-area">
+                    <button type="button" class="photo-upload-btn" (click)="openCamera()"
+                      [disabled]="photos().length >= maxPhotos">
+                      <lucide-icon [img]="Camera" [size]="32"></lucide-icon>
+                      <span>
+                        <ng-container *ngIf="photos().length === 0">Prendre une photo</ng-container>
+                        <ng-container *ngIf="photos().length !== 0">Ajouter une autre photo</ng-container>
+                      </span>
+                    </button>
+
+                    <p class="upload-hint">
+                      ⚠️ Prenez entre 1 et 5 photos directement avec votre appareil photo.
+                      Les uploads depuis la galerie sont bloqués pour garantir l'authenticité.
+                    </p>
+                    <!-- Inline camera (appears inside the form for better UX) -->
+                    <ng-container *ngIf="showCamera()">
+                      <div class="inline-camera">
+                        <div class="camera-viewport">
+                          <video #videoElement autoplay playsinline class="camera-video"></video>
+                          <canvas #canvasElement class="hidden-canvas" aria-hidden="true"></canvas>
+                        </div>
+                        <div class="camera-controls">
+                          <button type="button" class="btn btn-primary btn-capture" (click)="capturePhoto()">
+                            <lucide-icon [img]="Camera" [size]="24"></lucide-icon>
+                            <span>Capturer</span>
+                          </button>
+                          <button type="button" class="btn btn-outline" (click)="closeCamera()">
+                            <lucide-icon [img]="X" [size]="16"></lucide-icon>
+                            <span>Annuler</span>
+                          </button>
+                        </div>
+                      </div>
+                    </ng-container>
+                  </div>
+
+                  <ng-container *ngIf="photoPreviewUrls().length > 0">
+                    <div class="photo-grid">
+                      <ng-container *ngFor="let url of photoPreviewUrls(); let i = index">
+                        <div class="photo-item">
+                          <img [src]="url" alt="Photo produit" class="photo-image"
+                            (error)="$any($event.target).src='/placeholder.svg'" />
+                          <button type="button" class="photo-remove" (click)="removePhoto(i)"
+                            aria-label="Supprimer la photo">
+                            <lucide-icon [img]="X" [size]="16"></lucide-icon>
+                          </button>
+                        </div>
+                      </ng-container>
+                    </div>
+                  </ng-container>
+                </div>
+
+                <!-- Product Details Section -->
+                <div class="form-section-card">
+                  <div class="section-header">
+                    <lucide-icon [img]="Package" [size]="24" class="section-icon"></lucide-icon>
+                    <h3>Détails du produit</h3>
+                  </div>
+
+                  <div class="form-fields">
+                    <div class="field-group">
+                      <label for="title-input" class="field-label">
+                        <lucide-icon [img]="Type" [size]="16"></lucide-icon>
+                        Titre du produit *
+                      </label>
+                      <input id="title-input" type="text" [value]="title()"
+                        (input)="title.set($any($event.target).value)" name="title" class="field-input"
+                        placeholder="Ex: iPhone 12 Pro 128GB" required />
+                    </div>
+
+                    <div class="field-group">
+                      <label for="price-input" class="field-label">
+                        <lucide-icon [img]="Type" [size]="16"></lucide-icon>
+                        Prix (€) *
+                      </label>
+                      <input id="price-input" type="number" [value]="price()"
+                        (input)="price.set($any($event.target).valueAsNumber || 0)" name="price" class="field-input"
+                        placeholder="0.00" min="0.01" max="999999.99" step="0.01" required />
+                    </div>
+
+                    <div class="field-group">
+                      <label for="category-select" class="field-label">
+                        <lucide-icon [img]="Package" [size]="16"></lucide-icon>
+                        Catégorie *
+                      </label>
+                      <select id="category-select" [value]="selectedCategoryId()"
+                        (change)="selectedCategoryId.set($any($event.target).value)" name="categoryId" class="field-input" required>
+                        <option value="">Sélectionnez une catégorie</option>
+                        <ng-container *ngFor="let category of categories()">
+                          <option [value]="category.id">{{ category.name }}</option>
+                        </ng-container>
+                      </select>
+                    </div>
+
+                    <div class="field-group">
+                      <label for="description-input" class="field-label">
+                        <lucide-icon [img]="FileText" [size]="16"></lucide-icon>
+                        Description *
+                      </label>
+                      <textarea id="description-input" [value]="description()"
+                        (input)="description.set($any($event.target).value)" name="description" class="field-textarea"
+                        placeholder="Décrivez votre produit en détail..." required maxlength="1000" rows="4"></textarea>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Submit Section -->
+                <div class="form-section-card">
+                  <div class="submit-section">
+                    <div class="info-notice">
+                      <lucide-icon [img]="AlertCircle" [size]="20" class="notice-icon"></lucide-icon>
+                      <div>
+                        <h4>Important</h4>
+                        <p>Votre produit sera examiné par notre équipe avant publication. Vous recevrez un email de
+                          confirmation une fois approuvé.</p>
+                      </div>
+                    </div>
+
+                    <div class="form-actions">
+                      <button type="submit" class="btn btn-primary btn-large" [disabled]="submitting()">
+                        <ng-container *ngIf="submitting()">
+                          <div class="btn-loading">
+                            <div class="spinner"></div>
+                            <span>Publication en cours...</span>
+                          </div>
+                        </ng-container>
+                        <ng-container *ngIf="!submitting()">
+                          <lucide-icon [img]="CheckCircle" [size]="20"></lucide-icon>
+                          <span>Publier le produit</span>
+                        </ng-container>
+                      </button>
+                      <button type="button" class="btn btn-outline" (click)="resetForm()">
+                        <lucide-icon [img]="RotateCcw" [size]="16"></lucide-icon>
+                        <span>Réinitialiser</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- DASHBOARD VIEW -->
+      <ng-container *ngIf="currentView() === 'dashboard'">
+        <!-- Dashboard des produits du vendeur -->
+        <div class="page-container">
+          <div class="page-header">
+            <div class="page-title-section">
+              <lucide-icon [img]="LayoutDashboard" [size]="32" class="page-icon"></lucide-icon>
+              <div>
+                <h1 class="page-title">Mes produits</h1>
+                <p class="page-subtitle">Gérez vos produits publiés</p>
+              </div>
+            </div>
+            <div class="page-stats">
+              <div class="stat-card">
+                <lucide-icon [img]="Package" [size]="24" class="stat-icon"></lucide-icon>
+                <div class="stat-info">
+                  <span class="stat-number">{{ sellerProducts().length }}</span>
+                  <span class="stat-label">Total produits</span>
+                </div>
+              </div>
+              <div class="stat-card">
+                <lucide-icon [img]="CheckCircle" [size]="24" class="stat-icon stat-icon-success"></lucide-icon>
+                <div class="stat-info">
+                  <span class="stat-number">{{ getProductsByStatus('APPROVED').length }}</span>
+                  <span class="stat-label">Approuvés</span>
+                </div>
+              </div>
+              <div class="stat-card">
+                <lucide-icon [img]="Clock" [size]="24" class="stat-icon stat-icon-warning"></lucide-icon>
+                <div class="stat-info">
+                  <span class="stat-number">{{ getProductsByStatus('PENDING').length }}</span>
+                  <span class="stat-label">En attente</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="content-wrapper">
+            <ng-container *ngIf="sellerProducts().length === 0; else productsList">
+              <div class="empty-state-card">
+                <div class="empty-state-content">
+                  <lucide-icon [img]="Package" [size]="64" class="empty-icon"></lucide-icon>
+                  <h3 class="empty-title">Aucun produit publié</h3>
+                  <p class="empty-description">Vous n'avez pas encore publié de produit. Commencez par en ajouter un !
+                  </p>
+                  <button class="btn btn-primary btn-large" (click)="setView('sell')">
+                    <lucide-icon [img]="Plus" [size]="20"></lucide-icon>
+                    <span>Publier mon premier produit</span>
+                  </button>
+                </div>
+              </div>
+            </ng-container>
+            <ng-template #productsList>
+              <!-- Filtres de statut -->
+              <div class="filters-section">
+                <div class="filters-header">
+                  <h3 class="filters-title">Filtrer par statut</h3>
+                </div>
+                <div class="filters-list">
+                  <button class="filter-chip"
+                    [class.active]="!selectedStatusFilter() || selectedStatusFilter() === 'ALL'"
+                    (click)="setStatusFilter('ALL')">
+                    <span>Tous</span>
+                    <span class="filter-count">{{ sellerProducts().length }}</span>
+                  </button>
+                  <button class="filter-chip" [class.active]="selectedStatusFilter() === 'PENDING'"
+                    (click)="setStatusFilter('PENDING')">
+                    <span>En attente</span>
+                    <span class="filter-count">{{ getProductsByStatus('PENDING').length }}</span>
+                  </button>
+                  <button class="filter-chip" [class.active]="selectedStatusFilter() === 'APPROVED'"
+                    (click)="setStatusFilter('APPROVED')">
+                    <span>Approuvés</span>
+                    <span class="filter-count">{{ getProductsByStatus('APPROVED').length }}</span>
+                  </button>
+                  <button class="filter-chip" [class.active]="selectedStatusFilter() === 'REJECTED'"
+                    (click)="setStatusFilter('REJECTED')">
+                    <span>Rejetés</span>
+                    <span class="filter-count">{{ getProductsByStatus('REJECTED').length }}</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Liste des produits -->
+              <div class="products-section">
+                <div class="products-list">
+                  <ng-container *ngFor="let product of getFilteredProducts(); trackBy: trackByProductId">
+                    <div class="product-list-item">
+                      <div class="product-media">
+                        <ng-container *ngIf="product.photos && product.photos.length > 0; else noThumb">
+                          <img [src]="product.photos[0].url" [alt]="product.title" class="product-thumbnail"
+                            (error)="$any($event.target).src='/placeholder.svg'" />
+                        </ng-container>
+                        <ng-template #noThumb>
+                          <div class="no-thumbnail">
+                            <lucide-icon [img]="Image" [size]="32"></lucide-icon>
+                          </div>
+                        </ng-template>
+                      </div>
+
+                      <div class="product-details">
+                        <div class="product-header">
+                          <h3 class="product-name">{{ product.title }}</h3>
+                          <span class="product-status-badge" [class]="'status-' + product.status">
+                            {{ getStatusLabel(product.status) }}
+                          </span>
+                        </div>
+
+                        <p class="product-description-preview">{{ product.description | slice:0:120 }}...</p>
+
+                        <div class="product-metadata">
+                          <div class="meta-item">
+                            <lucide-icon [img]="Calendar" [size]="16"></lucide-icon>
+                            <span>{{ formatDate(product.createdAt) }}</span>
+                          </div>
+                          <div class="meta-item">
+                            <lucide-icon [img]="Eye" [size]="16"></lucide-icon>
+                            <span>{{ product.views || 0 }} vues</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="product-actions">
+                        <ng-container *ngIf="product.status === 'PENDING'">
+                          <button class="btn btn-outline btn-info" (click)="viewProductDetails(product)">
+                            <lucide-icon [img]="Eye" [size]="16"></lucide-icon>
+                            <span>Voir détails</span>
+                          </button>
+                        </ng-container>
+                        <ng-container *ngIf="product.status === 'APPROVED'">
+                          <button class="btn btn-outline btn-success" (click)="viewProductDetails(product)">
+                            <lucide-icon [img]="CheckCircle" [size]="16"></lucide-icon>
+                            <span>Voir en ligne</span>
+                          </button>
+                        </ng-container>
+                        <ng-container *ngIf="product.status === 'REJECTED'">
+                          <button class="btn btn-outline btn-warning" (click)="viewProductDetails(product)">
+                            <lucide-icon [img]="AlertCircle" [size]="16"></lucide-icon>
+                            <span>Voir raison</span>
+                          </button>
+                        </ng-container>
+                        <button class="btn btn-outline btn-danger" (click)="deleteProduct(product)">
+                          <lucide-icon [img]="Trash2" [size]="16"></lucide-icon>
+                          <span>Supprimer</span>
+                        </button>
+                      </div>
+                    </div>
+                  </ng-container>
+                </div>
+              </div>
+            </ng-template>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- PROFILE VIEW -->
+      <ng-container *ngIf="currentView() === 'profile'">
+        <!-- Profil vendeur -->
+        <div class="page-container">
+          <div class="page-header">
+            <div class="page-title-section">
+              <lucide-icon [img]="User" [size]="32" class="page-icon"></lucide-icon>
+              <div>
+                <h1 class="page-title">Profil vendeur</h1>
+                <p class="page-subtitle">Gérez vos informations de contact</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="content-wrapper">
+            <div class="profile-content">
+              <!-- Profile Overview -->
+              <div class="profile-overview-card">
+                <div class="profile-avatar-section">
+                  <div class="profile-avatar">
+                    <lucide-icon [img]="User" [size]="48"></lucide-icon>
+                  </div>
+                  <div class="profile-info">
+                    <h2 class="profile-name">{{ currentUser()?.firstName }} {{ currentUser()?.lastName }}</h2>
+                    <p class="profile-email">{{ currentUser()?.email }}</p>
+                    <span class="profile-role">Vendeur</span>
+                  </div>
+                </div>
+
+                <div class="profile-stats-grid">
+                  <div class="stat-card-large">
+                    <lucide-icon [img]="Package" [size]="24" class="stat-icon"></lucide-icon>
+                    <div class="stat-content">
+                      <span class="stat-number">{{ sellerProducts().length }}</span>
+                      <span class="stat-label">Produits publiés</span>
+                    </div>
+                  </div>
+                  <div class="stat-card-large">
+                    <lucide-icon [img]="Eye" [size]="24" class="stat-icon"></lucide-icon>
+                    <div class="stat-content">
+                      <span class="stat-number">{{ getTotalViews() }}</span>
+                      <span class="stat-label">Vues totales</span>
+                    </div>
+                  </div>
+                  <div class="stat-card-large">
+                    <lucide-icon [img]="CheckCircle" [size]="24" class="stat-icon stat-icon-success"></lucide-icon>
+                    <div class="stat-content">
+                      <span class="stat-number">{{ getProductsByStatus('APPROVED').length }}</span>
+                      <span class="stat-label">Produits actifs</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Profile Form -->
+              <div class="profile-form-card">
+                <div class="form-section-header">
+                  <lucide-icon [img]="Settings" [size]="24" class="section-icon"></lucide-icon>
+                  <h3 class="section-title">Informations personnelles</h3>
+                </div>
+
+                <form class="profile-form">
+                  <div class="form-grid">
+                    <div class="form-field">
+                      <label for="seller-firstname-input" class="field-label">
+                        <lucide-icon [img]="User" [size]="16"></lucide-icon>
+                        Prénom *
+                      </label>
+                      <input id="seller-firstname-input" type="text" [value]="sellerFirstName()"
+                        (input)="sellerFirstName.set($any($event.target).value)" name="sellerFirstName"
+                        class="field-input" placeholder="Votre prénom" required maxlength="50" />
+                    </div>
+
+                    <div class="form-field">
+                      <label for="seller-lastname-input" class="field-label">
+                        <lucide-icon [img]="User" [size]="16"></lucide-icon>
+                        Nom *
+                      </label>
+                      <input id="seller-lastname-input" type="text" [value]="sellerLastName()"
+                        (input)="sellerLastName.set($any($event.target).value)" name="sellerLastName"
+                        class="field-input" placeholder="Votre nom" required maxlength="50" />
+                    </div>
+
+                    <div class="form-field">
+                      <label for="seller-email-input" class="field-label">
+                        <lucide-icon [img]="Type" [size]="16"></lucide-icon>
+                        Email *
+                      </label>
+                      <input id="seller-email-input" type="email" [value]="sellerEmail()"
+                        (input)="sellerEmail.set($any($event.target).value)" name="sellerEmail" class="field-input"
+                        placeholder="votre.email@exemple.com" required maxlength="255" />
+                    </div>
+
+                    <div class="form-field">
+                      <label for="seller-phone-input" class="field-label">
+                        <lucide-icon [img]="Type" [size]="16"></lucide-icon>
+                        Téléphone
+                      </label>
+                      <input id="seller-phone-input" type="tel" [value]="sellerPhone()"
+                        (input)="sellerPhone.set($any($event.target).value)" name="sellerPhone" class="field-input"
+                        placeholder="+33 6 12 34 56 78" maxlength="20" />
+                      <span class="field-hint">Optionnel - pour être contacté directement par les acheteurs</span>
+                    </div>
+                  </div>
+
+                  <div class="form-actions">
+                    <button type="button" class="btn btn-primary btn-large" (click)="updateProfile()">
+                      <lucide-icon [img]="Save" [size]="20"></lucide-icon>
+                      <span>Sauvegarder les modifications</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+    </div>
+  </main>
+</ng-container>
+
+<!-- If not authenticated: show auth required -->
+<ng-template #authRequired>
+  <main class="main-content">
+    <!-- Page d'authentification requise -->
+    <div class="auth-required-page">
+      <div class="auth-required-card">
+        <div class="auth-required-content">
+          <lucide-icon [img]="Lock" [size]="64" class="auth-icon"></lucide-icon>
+          <h1 class="auth-title">Accès restreint</h1>
+          <p class="auth-description">
+            Vous devez être connecté pour accéder à votre espace vendeur et gérer vos produits.
+          </p>
+          <div class="auth-actions">
+            <a routerLink="/seller-auth" class="btn btn-primary btn-large">
+              <lucide-icon [img]="LogIn" [size]="20"></lucide-icon>
+              <span>Se connecter</span>
+            </a>
+            <a routerLink="/" class="btn btn-outline">
+              <lucide-icon [img]="Home" [size]="16"></lucide-icon>
+              <span>Retour à l'accueil</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</ng-template>
+
+<!-- Modal Détails Produit -->
+<ng-container *ngIf="showProductModal() && selectedProduct() as product">
+  <div class="modal-overlay" (click)="closeProductModal()" tabindex="0" (keydown.enter)="closeProductModal()"
+    (keydown.space)="closeProductModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()"
+      (keydown.space)="$event.stopPropagation()" role="dialog" aria-modal="true" tabindex="0">
+      <div class="modal-header">
+        <h2>{{ product.title }}</h2>
+        <button class="modal-close" (click)="closeProductModal()" aria-label="Fermer">
+          <lucide-icon [img]="X" [size]="24"></lucide-icon>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-images">
+          <ng-container *ngFor="let photo of product.photos; let i = index">
+            <img [src]="photo.url" [alt]="'Photo ' + (i + 1)" class="modal-image"
+              (error)="$any($event.target).src = '/placeholder.svg'" />
+          </ng-container>
+        </div>
+        <div class="modal-info">
+          <h3>Description</h3>
+          <p>{{ product.description }}</p>
+
+          <h3>Statut</h3>
+          <p class="product-status" [class]="'status-' + product.status">
+            {{ getStatusLabel(product.status) }}
+            <ng-container *ngIf="product.status === 'PENDING'">
+              <span class="status-note">En attente de modération par notre équipe</span>
+            </ng-container>
+            <ng-container *ngIf="product.status === 'APPROVED'">
+              <span class="status-note">Produit visible sur la plateforme</span>
+            </ng-container>
+            <ng-container *ngIf="product.status === 'REJECTED'">
+              <span class="status-note">Produit rejeté - vérifiez vos emails pour la raison</span>
+            </ng-container>
+          </p>
+
+          <h3>Informations</h3>
+          <div class="product-details">
+            <p><strong>Date de création:</strong> {{ formatDate(product.createdAt) }}</p>
+            <p><strong>Nombre de vues:</strong> {{ product.views || 0 }}</p>
+            <ng-container *ngIf="product.publishedAt">
+              <p><strong>Date de publication:</strong> {{ formatDate(product.publishedAt) }}</p>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeProductModal()">Fermer</button>
+      </div>
+    </div>
+  </div>
+</ng-container>
+
+<!-- camera inline now integrated into the form above (modal removed) -->

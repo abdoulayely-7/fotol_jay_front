@@ -1,0 +1,313 @@
+<!-- Header -->
+<header class="header">
+  <div class="header-content">
+    <div class="logo-section">
+      <img src="/assets/images/logo.png" alt="Fotoljay Logo" class="logo" />
+      <h1 class="site-title">Fotoljay</h1>
+    </div>
+
+    <nav class="main-nav">
+      <a routerLink="/seller-auth" class="nav-link">
+        <lucide-icon [img]="User" [size]="16"></lucide-icon>
+        Espace Vendeur
+      </a>
+      <a routerLink="/sell" class="cta-btn">
+        <lucide-icon [img]="Plus" [size]="16"></lucide-icon>
+        <span>Vendre un produit</span>
+      </a>
+      <a routerLink="/login" class="nav-link">
+        <lucide-icon [img]="Shield" [size]="16"></lucide-icon>
+        Administration
+      </a>
+      <app-theme-selector #themeSelector></app-theme-selector>
+    </nav>
+
+    <button class="mobile-toggle" (click)="toggleMobileMenu()" aria-label="Menu">
+      <lucide-icon [img]="Menu" [size]="24"></lucide-icon>
+    </button>
+  </div>
+
+  @if (mobileMenuOpen()) {
+    <div class="mobile-menu">
+      <div class="mobile-menu-content">
+        <a routerLink="/seller-auth" class="mobile-menu-link" (click)="closeMobileMenu()">
+          <lucide-icon [img]="User" [size]="20"></lucide-icon>
+          Espace Vendeur
+        </a>
+        <a routerLink="/sell" class="mobile-cta-btn" (click)="closeMobileMenu()">
+          <lucide-icon [img]="Plus" [size]="20"></lucide-icon>
+          Vendre un produit
+        </a>
+        <a routerLink="/login" class="mobile-menu-link" (click)="closeMobileMenu()">
+          <lucide-icon [img]="Shield" [size]="20"></lucide-icon>
+          Administration
+        </a>
+        <div class="mobile-theme-selector" (click)="openThemeSelector(); closeMobileMenu()">
+          <lucide-icon [img]="Palette" [size]="20"></lucide-icon>
+          Changer le thème
+        </div>
+      </div>
+    </div>
+  }
+</header>
+
+<!-- Hero Section -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-text">
+      <h1 class="hero-title">
+        <span class="hero-highlight">Trouvez</span> des produits d'occasion
+        <span class="hero-highlight">de qualité</span>
+      </h1>
+      <p class="hero-subtitle">
+        Tous les produits sont vérifiés avec photos authentiques.
+        Achetez et vendez en toute confiance.
+      </p>
+      <div class="hero-features">
+        <div class="feature-item">
+          <lucide-icon [img]="Shield" [size]="20" class="feature-icon"></lucide-icon>
+          <span>Produits vérifiés</span>
+        </div>
+        <div class="feature-item">
+          <lucide-icon [img]="Camera" [size]="20" class="feature-icon"></lucide-icon>
+          <span>Photos authentiques</span>
+        </div>
+        <div class="feature-item">
+          <lucide-icon [img]="Users" [size]="20" class="feature-icon"></lucide-icon>
+          <span>Communauté fiable</span>
+        </div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-image-placeholder">
+        <lucide-icon [img]="Package" [size]="80" class="hero-image-icon"></lucide-icon>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Search Section -->
+<section class="search-section">
+  <div class="search-container">
+    <div class="search-header">
+      <h2 class="search-title">Rechercher des produits</h2>
+      <p class="search-subtitle">Trouvez exactement ce que vous cherchez</p>
+    </div>
+    <div class="search-form-card">
+      <form (ngSubmit)="onSearch()" class="search-form">
+        <div class="search-input-group">
+          <lucide-icon [img]="Search" [size]="20" class="search-icon"></lucide-icon>
+          <input
+            type="text"
+            [value]="searchTerm()"
+            (input)="searchTerm.set($any($event.target).value)"
+            name="search"
+            class="search-input"
+            placeholder="Rechercher un produit, une marque..."
+          />
+        </div>
+        <button type="submit" class="search-btn">
+          <lucide-icon [img]="Search" [size]="18"></lucide-icon>
+          <span>Rechercher</span>
+        </button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- Products Section -->
+<section class="products-section">
+  <div class="products-container">
+    <div class="products-header">
+      <h2 class="products-title">
+        <lucide-icon [img]="Package" [size]="24" class="section-icon"></lucide-icon>
+        Produits disponibles
+      </h2>
+      <p class="products-subtitle">Découvrez notre sélection de produits d'occasion</p>
+    </div>
+
+    <!-- Loading State -->
+    @if (loading()) {
+      <div class="loading-state">
+        <div class="loading-spinner">
+          <div class="spinner"></div>
+        </div>
+        <p class="loading-text">Chargement des produits...</p>
+      </div>
+    }
+
+    <!-- Empty State -->
+    @else if (products().length === 0) {
+      <div class="empty-state">
+        <div class="empty-content">
+          <lucide-icon [img]="Package" [size]="64" class="empty-icon"></lucide-icon>
+          <h3 class="empty-title">Aucun produit trouvé</h3>
+          <p class="empty-description">
+            Aucun produit ne correspond à votre recherche.
+            Essayez de modifier vos critères.
+          </p>
+          <button class="btn btn-primary" (click)="resetSearch()">
+            <lucide-icon [img]="RotateCcw" [size]="16"></lucide-icon>
+            <span>Voir tous les produits</span>
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- Products Grid -->
+    @else {
+      <div class="products-grid">
+        @for (product of products(); track product.id) {
+          <div class="product-card" (click)="viewProduct(product, $event)">
+            <div class="product-image-container">
+              <img
+                [src]="getPrimaryPhoto(product)"
+                [alt]="product.title"
+                class="product-image"
+                appNoDownload
+                (error)="$any($event.target).src = '/placeholder.svg'"
+              />
+              @if (product.isVip) {
+                <div class="vip-badge">
+                  <lucide-icon [img]="Star" [size]="14"></lucide-icon>
+                  <span>VIP</span>
+                </div>
+              }
+            </div>
+
+            <div class="product-content">
+              <div class="product-header">
+                <h3 class="product-title">{{ product.title }}</h3>
+                <div class="product-stats">
+                  <span class="stat-item">
+                    <lucide-icon [img]="Eye" [size]="14"></lucide-icon>
+                    {{ product.views }}
+                  </span>
+                </div>
+              </div>
+
+              <p class="product-description">{{ product.description | slice:0:100 }}...</p>
+
+              <div class="product-seller-info">
+                <div class="seller-avatar">
+                  <lucide-icon [img]="User" [size]="16"></lucide-icon>
+                </div>
+                <div class="seller-details">
+                  <span class="seller-name">
+                    {{ product.seller.firstName || 'N/A' }} {{ product.seller.lastName || '' }}
+                  </span>
+                  <div class="seller-contact">
+                    @if (product.seller.email) {
+                      <a [href]="'mailto:' + product.seller.email" class="contact-btn">
+                        <lucide-icon [img]="Mail" [size]="14"></lucide-icon>
+                      </a>
+                    }
+                    @if (product.seller.phone) {
+                      <a [href]="'tel:' + product.seller.phone" class="contact-btn">
+                        <lucide-icon [img]="Phone" [size]="14"></lucide-icon>
+                      </a>
+                    }
+                  </div>
+                </div>
+              </div>
+
+              <div class="product-actions">
+                <button class="btn btn-primary btn-sm" (click)="viewProduct(product, $event)">
+                  <lucide-icon [img]="Eye" [size]="14"></lucide-icon>
+                  <span>Voir détails</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Modal Product Details -->
+@if (showModal() && selectedProduct(); as product) {
+<div class="modal-overlay" (click)="closeModal()">
+  <div class="modal-container" (click)="$event.stopPropagation()">
+    <button class="modal-close-btn" (click)="closeModal()" aria-label="Fermer">
+      <lucide-icon [img]="X" [size]="24"></lucide-icon>
+    </button>
+
+    <!-- Product Header -->
+    <div class="modal-header">
+      <div class="modal-header-content">
+        @if (product.isVip) {
+        <span class="badge badge-vip">
+          <lucide-icon [img]="Star" [size]="16"></lucide-icon>
+          VIP
+        </span>
+        }
+        <h1 class="modal-title">{{ product.title }}</h1>
+        <div class="modal-meta">
+          <span class="meta-item">
+            <lucide-icon [img]="Eye" [size]="16"></lucide-icon>
+            {{ product.views }} vues
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="modal-body">
+      <!-- Images Gallery -->
+      <div class="modal-gallery">
+        @for (photo of product.photos; track photo.id) {
+        <img
+          [src]="photo.url"
+          [alt]="'Photo ' + ($index + 1)"
+          [title]="'Photo ' + ($index + 1) + ' de ' + product.title"
+          class="modal-gallery-image"
+          appNoDownload
+          (error)="$any($event.target).src = '/placeholder.svg'"
+        />
+        }
+      </div>
+
+      <!-- Product Details -->
+      <div class="modal-details">
+        <div class="modal-section">
+          <h3 class="modal-section-title">
+            <lucide-icon [img]="FileText" [size]="20"></lucide-icon>
+            Description
+          </h3>
+          <p class="modal-description">{{ product.description }}</p>
+        </div>
+
+        <div class="modal-section">
+          <h3 class="modal-section-title">
+            <lucide-icon [img]="User" [size]="20"></lucide-icon>
+            Informations du vendeur
+          </h3>
+          <div class="seller-info-card">
+            <div class="seller-avatar-large">
+              <lucide-icon [img]="User" [size]="32"></lucide-icon>
+            </div>
+            <div class="seller-details-large">
+              <h4 class="seller-name-large">{{ product.seller.firstName || 'N/A' }} {{ product.seller.lastName || '' }}</h4>
+              <div class="seller-contact-large">
+                @if (product.seller.email) {
+                <a [href]="'mailto:' + product.seller.email" class="contact-btn-large">
+                  <lucide-icon [img]="Mail" [size]="18"></lucide-icon>
+                  <span>{{ product.seller.email }}</span>
+                </a>
+                }
+                @if (product.seller.phone) {
+                <a [href]="'tel:' + product.seller.phone" class="contact-btn-large">
+                  <lucide-icon [img]="Phone" [size]="18"></lucide-icon>
+                  <span>{{ product.seller.phone }}</span>
+                </a>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+}
